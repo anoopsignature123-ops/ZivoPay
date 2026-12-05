@@ -9,6 +9,7 @@ use App\Http\Resources\Api\Insurance\InsuranceCategoryResource;
 use App\Http\Resources\Api\Insurance\InsuranceCompanyResource;
 use App\Http\Resources\Api\Insurance\InsuranceProductResource;
 use App\Http\Resources\Api\Insurance\InsuranceProductTypeResource;
+use App\Models\Application;
 use App\Models\InsuranceCategory;
 use App\Models\InsuranceCompany;
 use App\Models\InsuranceProduct;
@@ -225,6 +226,81 @@ class InsuranceController extends Controller
                 201,
             );
         }, 'Unable to submit insurance application.');
+    }
+
+    public function myApplications(Request $request): JsonResponse
+    {
+        return $this->handleInsuranceRequest(function () use ($request): JsonResponse {
+            $data = $request->validate([
+                'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+                'page' => ['nullable', 'integer', 'min:1'],
+            ]);
+
+            $applications = Application::query()
+                ->where('user_id', $request->user()->getAuthIdentifier())
+                ->with(['category:id,name', 'company:id,name', 'product:id,name'])
+                ->latest('created_at')
+                ->paginate($data['per_page'] ?? 10, ['*'], 'page', $data['page'] ?? 1);
+
+            return $this->successResponse([
+                'items' => $applications->getCollection()->map(fn (Application $application): array => [
+                    'id' => $application->id,
+                    'application_number' => $application->application_number,
+                    'full_name' => $application->name,
+                    'category' => [
+                        'id' => $application->category?->id,
+                        'name' => $application->category?->name,
+                    ],
+                    'company' => [
+                        'id' => $application->company?->id,
+                        'name' => $application->company?->name,
+                    ],
+                    'product' => [
+                        'id' => $application->product?->id,
+                        'name' => $application->product?->name,
+                    ],
+                    'status' => $application->status,
+                    'admin_remarks' => $application->admin_remarks,
+                    'submitted_at' => $application->submitted_at?->toISOString(),
+                ]),
+                'pagination' => [
+                    'current_page' => $applications->currentPage(),
+                    'last_page' => $applications->lastPage(),
+                    'per_page' => $applications->perPage(),
+                    'total' => $applications->total(),
+                    'has_more_pages' => $applications->hasMorePages(),
+                ],
+            ], $applications->total() === 0
+                ? 'You have not submitted any insurance applications yet.'
+                : 'Your insurance applications were retrieved successfully.');
+        }, 'Unable to retrieve your insurance applications.');
+    }
+
+    public function applicationDetail(Request $request): JsonResponse
+    {
+        return $this->handleInsuranceRequest(function () use ($request): JsonResponse {
+            $data = $request->validate([
+                'application_id' => ['required', 'integer'],
+            ]);
+
+            $application = Application::query()
+                ->where('user_id', $request->user()->getAuthIdentifier())
+                ->whereKey((int) $data['application_id'])
+                ->with(['category:id,name', 'company:id,name', 'product:id,name', 'documents'])
+                ->first();
+
+            if ($application === null) {
+                return $this->errorResponse('Insurance application not found.', 404);
+            }
+
+            return $this->successResponse(
+                array_merge(InsuranceApplicationResource::make($application)->resolve(), [
+                    'full_name' => $application->name,
+                    'admin_remarks' => $application->admin_remarks,
+                ]),
+                'Insurance application details retrieved successfully.',
+            );
+        }, 'Unable to retrieve insurance application details.');
     }
 
     /** @param callable(): JsonResponse $operation */

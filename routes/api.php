@@ -168,6 +168,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('company-products', 'insuranceCategoryProducts');
             Route::post('product-types', 'insuranceProductTypes');
             Route::post('application-submission', 'insuranceApplicationSubmission')->middleware('throttle:5,1');
+            Route::post('my-applications', 'myApplications');
+            Route::post('application-detail', 'applicationDetail');
         });
     });
 

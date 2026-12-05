@@ -78,7 +78,7 @@ class AuthApiService
 
         if (! $user || empty($password) || ! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
-                'user_id' => ['Invalid login credentials provided. Please check your ID/Email/Mobile and password.'],
+                'user_id' => ['Invalid login credentials provided.'],
             ]);
         }
 

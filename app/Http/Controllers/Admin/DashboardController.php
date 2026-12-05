@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Application;
+use App\Models\LoanApplication;
 use App\Models\Recharge;
 use App\Models\Transaction;
 use App\Models\User;
@@ -41,6 +43,12 @@ class DashboardController extends Controller
         $totalRechargesVolume = Recharge::where('status', 'success')->sum('amount');
         $totalRechargesCount = Recharge::where('status', 'success')->count();
 
+        // Insurance & Loan Applications Summary
+        $totalInsuranceApps = Application::count();
+        $pendingInsuranceApps = Application::whereIn('status', ['submitted', 'under_review'])->count();
+        $totalLoanApps = LoanApplication::count();
+        $pendingLoanApps = LoanApplication::whereIn('status', ['submitted', 'under_review'])->count();
+
         // Recent Collections for Live Dashboard Feed (No withdrawal cards on dashboard)
         $recentUsers = User::where('role_id', '!=', 1)->latest()->take(6)->get();
         $recentTransactions = Transaction::with('user')->latest()->take(6)->get();
@@ -65,6 +73,10 @@ class DashboardController extends Controller
             'approvedWithdrawalsSum',
             'totalRechargesVolume',
             'totalRechargesCount',
+            'totalInsuranceApps',
+            'pendingInsuranceApps',
+            'totalLoanApps',
+            'pendingLoanApps',
             'recentUsers',
             'recentTransactions',
             'recentSubscriptions'

@@ -19,7 +19,7 @@ class UpigatewayService
         $baseUrl = (string) ($gatewayConfig['base_url'] ?? '');
         $caBundle = (string) config('gateway.upigateway.ca_bundle', '');
         if ($token === '' || $baseUrl === '') {
-            throw new RuntimeException('UPIGateway is not configured.');
+            throw new RuntimeException('Payment Gateway is not configured.');
         }
         $mobile = preg_replace('/\D+/', '', $customerMobile ?? (string) $deposit->user->mobile);
         if (strlen($mobile) === 12 && str_starts_with($mobile, '91')) {
@@ -47,21 +47,21 @@ class UpigatewayService
                 ],
             );
         } catch (ConnectionException $exception) {
-            Log::warning('UPIGateway order request connection failed.', ['deposit_ref' => $deposit->deposit_ref]);
-            throw new RuntimeException('Could not connect to UPIGateway. Please try again.', previous: $exception);
+            Log::warning('Payment order request connection failed.', ['deposit_ref' => $deposit->deposit_ref]);
+            throw new RuntimeException('Could not connect to Payment Gateway. Please try again.', previous: $exception);
         }
 
         $responseData = $response->json('data') ?? $response->json('result') ?? [];
         $paymentUrl = $responseData['payment_url'] ?? $responseData['paymentUrl'] ?? null;
         if (! $response->successful() || ! is_string($paymentUrl) || ! filter_var($paymentUrl, FILTER_VALIDATE_URL)
             || parse_url($paymentUrl, PHP_URL_SCHEME) !== 'https') {
-            Log::warning('UPIGateway rejected order creation.', [
+            Log::warning('Payment rejected order creation.', [
                 'deposit_ref' => $deposit->deposit_ref,
                 'http_status' => $response->status(),
                 'provider_message' => mb_substr((string) ($response->json('msg') ?? $response->json('message') ?? 'No provider message.'), 0, 250),
             ]);
 
-            throw new RuntimeException('UPIGateway could not create a payment checkout.');
+            throw new RuntimeException('Payment could not create a payment checkout.');
         }
 
         $deposit->forceFill([
@@ -107,14 +107,14 @@ class UpigatewayService
                 ],
             );
         } catch (ConnectionException $exception) {
-            Log::warning('UPIGateway status check connection failed.', ['deposit_ref' => $depositRef]);
+            Log::warning('Payment status check connection failed.', ['deposit_ref' => $depositRef]);
 
             return false;
         }
 
         $result = $response->json('data') ?? $response->json('result') ?? [];
         if (! $response->successful()) {
-            Log::warning('UPIGateway status check returned an unsuccessful HTTP response.', [
+            Log::warning('Payment status check returned an unsuccessful HTTP response.', [
                 'deposit_ref' => $depositRef,
                 'http_status' => $response->status(),
             ]);
@@ -123,7 +123,7 @@ class UpigatewayService
         }
 
         if (! is_array($result) || $result === []) {
-            Log::warning('UPIGateway status check returned an unexpected response.', [
+            Log::warning('Payment status check returned an unexpected response.', [
                 'deposit_ref' => $depositRef,
                 'http_status' => $response->status(),
             ]);
@@ -138,7 +138,7 @@ class UpigatewayService
                 if ($lockedDeposit?->status === 'pending') {
                     $lockedDeposit->forceFill([
                         'status' => 'rejected',
-                        'admin_remark' => 'UPIGateway reported an unsuccessful payment.',
+                        'admin_remark' => 'Payment reported an unsuccessful payment.',
                     ])->save();
                 }
             });
@@ -146,7 +146,7 @@ class UpigatewayService
             return false;
         }
         if (! in_array($status, ['SUCCESS', 'COMPLETED'], true)) {
-            Log::info('UPIGateway payment is not final yet.', [
+            Log::info('Payment is not final yet.', [
                 'deposit_ref' => $depositRef,
                 'provider_status' => $status !== '' ? $status : 'unknown',
             ]);
@@ -156,7 +156,7 @@ class UpigatewayService
 
         $providerClientTxnId = (string) ($result['client_txn_id'] ?? $result['clientTxnId'] ?? '');
         if ($providerClientTxnId === '' || ! hash_equals($deposit->deposit_ref, $providerClientTxnId)) {
-            Log::warning('UPIGateway status response did not match the deposit reference.', [
+            Log::warning('Payment status response did not match the deposit reference.', [
                 'deposit_ref' => $depositRef,
             ]);
 
@@ -165,7 +165,7 @@ class UpigatewayService
 
         $paidAmount = (float) ($result['amount'] ?? $result['txn_amount'] ?? 0);
         if (abs($paidAmount - (float) $deposit->amount_inr) > 0.009) {
-            Log::warning('UPIGateway deposit amount mismatch.', ['deposit_ref' => $depositRef]);
+            Log::warning('Deposit amount mismatch.', ['deposit_ref' => $depositRef]);
 
             return false;
         }
@@ -186,7 +186,7 @@ class UpigatewayService
                 'status' => 'approved',
                 'payment_id' => $utr !== '' ? $utr : null,
                 'trx_hash' => $utr !== '' ? $utr : null,
-                'admin_remark' => 'UPIGateway payment verified and credited.',
+                'admin_remark' => 'Payment verified and credited.',
             ])->save();
 
             Transaction::create([
@@ -197,7 +197,7 @@ class UpigatewayService
                 'trx_type' => '+',
                 'charge' => 0,
                 'post_balance' => $user->deposit_wallet,
-                'description' => "UPIGateway deposit (INR ₹{$lockedDeposit->amount_inr}, Ref: {$lockedDeposit->deposit_ref})",
+                'description' => "Credit ( ₹{$lockedDeposit->amount_inr}, Ref: {$lockedDeposit->deposit_ref})",
                 'trx_id' => $lockedDeposit->deposit_ref,
             ]);
 

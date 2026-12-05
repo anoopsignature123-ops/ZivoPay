@@ -102,6 +102,8 @@ class A1PlanController extends Controller
         $validated['operatorcode'] = strtoupper(trim($validated['operatorcode']));
 
         if (! $this->isKnownOperator($validated['operatorcode'], 'fastag')) {
+            dd('21');
+
             return $this->unknownOperatorCodeResponse($validated['operatorcode'], 'fastag', 'FASTag issuer');
         }
 
@@ -166,7 +168,15 @@ class A1PlanController extends Controller
         $providerError = (string) ($providerResponse['ERROR'] ?? $providerResponse['error'] ?? '');
         $providerStatus = (string) ($providerResponse['STATUS'] ?? $providerResponse['status'] ?? '');
         if ($providerError === '0' && ($expectedStatus === null || $providerStatus === '' || $providerStatus === $expectedStatus)) {
-            return $this->successResponse($providerResponse, 'Live A1 Plan API response fetched successfully.');
+            $data = $providerResponse;
+            $billDetails = $data['BILLDEATILS'] ?? $data['BILLDETAILS'] ?? $data['billdetails'] ?? null;
+
+            if (is_array($billDetails)) {
+                unset($data['ERROR'], $data['STATUS'], $data['error'], $data['status'], $data['BILLDEATILS'], $data['BILLDETAILS'], $data['billdetails']);
+                $data = array_merge($billDetails, $data);
+            }
+
+            return $this->successResponse($data, 'Live A1 Plan API response fetched successfully.');
         }
 
         $message = (string) ($providerResponse['Message'] ?? $providerResponse['MESSAGE'] ?? 'A1 Plan API rejected the request.');

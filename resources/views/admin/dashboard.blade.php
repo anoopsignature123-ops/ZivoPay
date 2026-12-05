@@ -46,6 +46,14 @@
                     class="px-4 py-3 rounded-xl bg-[#02180f] border border-emerald-500/40 text-emerald-300 font-bold text-xs uppercase hover:bg-emerald-500/20 transition flex items-center gap-1.5">
                     <i data-lucide="users" class="w-4 h-4"></i> Users
                 </a>
+                <a href="{{ route('admin.insurance.applications.index') }}"
+                    class="px-4 py-3 rounded-xl bg-[#02180f] border border-emerald-500/40 text-emerald-300 font-bold text-xs uppercase hover:bg-emerald-500/20 transition flex items-center gap-1.5">
+                    <i data-lucide="shield" class="w-4 h-4"></i> Insurance ({{ $pendingInsuranceApps ?? 0 }})
+                </a>
+                <a href="{{ route('admin.loan.applications.index') }}"
+                    class="px-4 py-3 rounded-xl bg-[#02180f] border border-emerald-500/40 text-emerald-300 font-bold text-xs uppercase hover:bg-emerald-500/20 transition flex items-center gap-1.5">
+                    <i data-lucide="landmark" class="w-4 h-4"></i> Loans ({{ $pendingLoanApps ?? 0 }})
+                </a>
             </div>
         </div>
 
@@ -173,6 +181,37 @@
                 <div class="text-2xl font-black text-emerald-300 font-mono">{{ number_format($subscribedMembers) }}</div>
                 <p class="text-[11px] text-emerald-400 font-semibold">₹3,000 Activated Accounts</p>
             </div>
+        </div>
+
+        <!-- INSURANCE & LOAN APPLICATIONS SUMMARY -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-10">
+            <a href="{{ route('admin.insurance.applications.index') }}" class="p-5 rounded-3xl admin-card-glow space-y-2 block">
+                <div class="flex items-center justify-between text-neutral-400 text-xs font-extrabold uppercase">
+                    <span>INSURANCE APPLICATIONS</span>
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+                        <i data-lucide="shield" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline justify-between">
+                    <span class="text-2xl font-black text-white font-mono">{{ number_format($totalInsuranceApps ?? 0) }}</span>
+                    <span class="text-xs font-bold text-amber-300">Pending Review: {{ number_format($pendingInsuranceApps ?? 0) }}</span>
+                </div>
+                <p class="text-[11px] text-emerald-400 font-semibold">Click to review submitted Insurance applications &rarr;</p>
+            </a>
+
+            <a href="{{ route('admin.loan.applications.index') }}" class="p-5 rounded-3xl admin-card-glow space-y-2 block">
+                <div class="flex items-center justify-between text-neutral-400 text-xs font-extrabold uppercase">
+                    <span>LOAN APPLICATIONS</span>
+                    <div class="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center border border-teal-500/30">
+                        <i data-lucide="landmark" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline justify-between">
+                    <span class="text-2xl font-black text-white font-mono">{{ number_format($totalLoanApps ?? 0) }}</span>
+                    <span class="text-xs font-bold text-amber-300">Pending Review: {{ number_format($pendingLoanApps ?? 0) }}</span>
+                </div>
+                <p class="text-[11px] text-emerald-400 font-semibold">Click to review submitted Loan applications &rarr;</p>
+            </a>
         </div>
 
         <!-- ROW 1 (col-sm-6 & col-sm-6 side-by-side): Recent Registrations + Recent Package Activations -->

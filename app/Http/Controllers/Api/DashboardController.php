@@ -27,11 +27,6 @@ class DashboardController extends Controller
             $allowedTypes = [
                 'deposit',
                 'shopping_wallet_credit',
-                'daily_roi',
-                'fixed_package_roi',
-                'roi_level_income',
-                'level_roi',
-                'family_kit_level_income',
                 'shop_order',
                 'shop_order_refund',
                 'recharge',
@@ -52,7 +47,7 @@ class DashboardController extends Controller
                 ->take(8)
                 ->get()
                 ->map(function ($t) {
-                    $isCredit = in_array(strtolower($t->type), ['deposit', 'shopping_wallet_credit', 'shop_order_refund', 'recharge_refund', 'p2p_receive', 'daily_roi', 'fixed_package_roi', 'level_roi', 'roi_level_income', 'family_kit_level_income']);
+                    $isCredit = in_array(strtolower($t->type), ['deposit', 'shopping_wallet_credit', 'shop_order_refund', 'recharge_refund']);
                     $amountPrefix = $isCredit ? '+ ₹' : '- ₹';
 
                     return [
@@ -187,19 +182,12 @@ class DashboardController extends Controller
     protected function formatTransactionTitle(Transaction $t): string
     {
         return match (strtolower($t->type)) {
-            'deposit' => 'Add Fund / Deposit',
+            'deposit' => 'Credit',
             'shopping_wallet_credit' => 'Shopping Wallet Activation Credit',
-            'family_kit_level_income' => 'Family Kit Activation Commission',
             'shop_order' => 'Shopping Wallet Product Order',
             'shop_order_refund' => 'Shopping Wallet Refund',
-            'recharge' => 'Mobile / Utility Recharge',
-            'recharge_refund' => 'Recharge Auto-Refund',
-            'p2p_transfer', 'p2p_send' => 'P2P Transfer Sent',
-            'p2p_receive' => 'P2P Transfer Received',
-            'withdrawal' => 'Wallet Withdrawal',
-            'daily_roi' => 'Daily ROI Income',
-            'fixed_package_roi' => 'Fixed Package Monthly ROI',
-            'level_roi', 'roi_level_income' => '30-Level ROI-on-ROI Commission',
+            'recharge' => 'Mobile Recharge',
+            'recharge_refund' => 'Recharge Refund',
             default => ucfirst(str_replace('_', ' ', $t->type)),
         };
     }
