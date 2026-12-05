@@ -6,9 +6,7 @@ return [
     | A1Topup Recharge API Configuration
     |--------------------------------------------------------------------------
     */
-
-    'username' => env('A1TOPUP_USERNAME', ''),
-    'password' => env('A1TOPUP_PASSWORD', ''),
+    'token' => env('A1TOPUP_TOKEN', ''),
     'base_url' => env('A1TOPUP_BASE_URL', 'https://business.a1topup.com'),
     'verify_ssl' => env('A1TOPUP_VERIFY_SSL', true),
     'ca_bundle' => env('A1TOPUP_CA_BUNDLE', ini_get('curl.cainfo') ?: (ini_get('openssl.cafile') ?: null)),

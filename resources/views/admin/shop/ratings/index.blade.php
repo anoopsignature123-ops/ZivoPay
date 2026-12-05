@@ -49,10 +49,11 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-col gap-3 border-t border-emerald-500/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-xs text-neutral-400">Showing {{ $ratings->firstItem() ?? 0 }}–{{ $ratings->lastItem() ?? 0 }} of {{ $ratings->total() }} ratings</p>
-            {{ $ratings->links() }}
-        </div>
+        @if($ratings->hasPages())
+            <div class="border-t border-emerald-500/15 pt-4">
+                {{ $ratings->links() }}
+            </div>
+        @endif
     </section>
 </div>
 @endsection

@@ -166,11 +166,11 @@
             <div class="w-32">
                 <label class="block text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-1.5">STATUS</label>
                 <select name="status" class="w-full px-3 py-2.5 rounded-2xl bg-[#01140c] border border-emerald-500/40 text-white text-xs font-semibold focus:outline-none focus:border-emerald-400" style="background-color: #01140c !important;">
-                    <option value="" class="bg-[#042718]">All Status</option>
-                    <option value="success" {{ request('status') === 'success' ? 'selected' : '' }} class="bg-[#042718]">Success</option>
-                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }} class="bg-[#042718]">Pending</option>
-                    <option value="failed" {{ request('status') === 'failed' ? 'selected' : '' }} class="bg-[#042718]">Failed</option>
-                    <option value="refunded" {{ request('status') === 'refunded' ? 'selected' : '' }} class="bg-[#042718]">Refunded</option>
+                    <option value="all" {{ $activeStatus === 'all' ? 'selected' : '' }} class="bg-[#042718]">All Status</option>
+                    <option value="success" {{ $activeStatus === 'success' ? 'selected' : '' }} class="bg-[#042718]">Success</option>
+                    <option value="pending" {{ $activeStatus === 'pending' ? 'selected' : '' }} class="bg-[#042718]">Pending</option>
+                    <option value="refunded" {{ $activeStatus === 'refunded' ? 'selected' : '' }} class="bg-[#042718]">Refunded</option>
+                    <option value="failed" {{ $activeStatus === 'failed' ? 'selected' : '' }} class="bg-[#042718]">Failed</option>
                 </select>
             </div>
 
@@ -197,6 +197,60 @@
                 </a>
             </div>
         </form>
+    </div>
+
+    <!-- Status Filter Tabs (Default: Success) -->
+    @php
+        $baseQuery = request()->except(['status', 'page']);
+        $statusTabs = [
+            'success' => [
+                'label' => 'Success',
+                'count' => $stats['total_success_count'],
+                'active' => 'bg-emerald-500 text-black border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.45)]',
+                'badge_active' => 'bg-black/20 text-black',
+                'badge_idle' => 'bg-emerald-500/20 text-emerald-300',
+            ],
+            'pending' => [
+                'label' => 'Pending',
+                'count' => $stats['total_pending_count'],
+                'active' => 'bg-amber-400 text-black border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.4)]',
+                'badge_active' => 'bg-black/20 text-black',
+                'badge_idle' => 'bg-amber-500/20 text-amber-300',
+            ],
+            'refunded' => [
+                'label' => 'Refunded',
+                'count' => $stats['total_refunded_count'],
+                'active' => 'bg-cyan-400 text-black border-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.4)]',
+                'badge_active' => 'bg-black/20 text-black',
+                'badge_idle' => 'bg-cyan-500/20 text-cyan-300',
+            ],
+            'failed' => [
+                'label' => 'Failed',
+                'count' => $stats['total_failed_count'],
+                'active' => 'bg-rose-500 text-white border-rose-400 shadow-[0_0_20px_rgba(244,63,94,0.4)]',
+                'badge_active' => 'bg-black/25 text-white',
+                'badge_idle' => 'bg-rose-500/20 text-rose-300',
+            ],
+            'all' => [
+                'label' => 'All',
+                'count' => $stats['total_all_count'],
+                'active' => 'bg-white text-black border-white shadow-[0_0_15px_rgba(255,255,255,0.3)]',
+                'badge_active' => 'bg-black/15 text-black',
+                'badge_idle' => 'bg-white/10 text-neutral-300',
+            ],
+        ];
+    @endphp
+    <div class="flex flex-wrap items-center gap-2.5">
+        @foreach ($statusTabs as $tabKey => $tab)
+            @php $isActive = $activeStatus === $tabKey; @endphp
+            <a href="{{ route('admin.recharges.index', array_merge($baseQuery, ['status' => $tabKey])) }}"
+                class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border text-xs font-black uppercase tracking-wider transition {{ $isActive ? $tab['active'] : 'bg-[#042718] border-emerald-500/30 text-neutral-300 hover:border-emerald-400 hover:text-white' }}">
+                <span>{{ $tab['label'] }}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-black {{ $isActive ? $tab['badge_active'] : $tab['badge_idle'] }}">
+                    {{ number_format($tab['count']) }}
+                </span>
+            </a>
+        @endforeach
     </div>
 
     <!-- Recharge Ledger Table -->

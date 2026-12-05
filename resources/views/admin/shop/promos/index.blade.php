@@ -49,10 +49,11 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-col gap-3 border-t border-emerald-500/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-xs text-neutral-400">Showing {{ $promos->firstItem() ?? 0 }}–{{ $promos->lastItem() ?? 0 }} of {{ $promos->total() }} promo codes</p>
-            {{ $promos->links() }}
-        </div>
+        @if($promos->hasPages())
+            <div class="border-t border-emerald-500/15 pt-4">
+                {{ $promos->links() }}
+            </div>
+        @endif
     </section>
 </div>
 @include('admin.shop.partials.realtime-validation')

@@ -14,11 +14,12 @@ class A1TopupService
 
     protected string $password;
 
+    protected string $token;
+
     public function __construct()
     {
         $this->baseUrl = rtrim((string) config('a1topup.base_url', 'https://business.a1topup.com'), '/');
-        $this->username = (string) config('a1topup.username', '');
-        $this->password = (string) config('a1topup.password', '');
+        $this->token = trim((string) config('a1topup.token', ''));
     }
 
     /**
@@ -36,9 +37,7 @@ class A1TopupService
 
         $url = "{$this->baseUrl}/recharge/api";
 
-        $queryParams = array_filter([
-            'username' => $this->username,
-            'pwd' => $this->password,
+        $queryParams = array_filter(array_merge($this->authParams(), [
             'operatorcode' => $operatorCode,
             'number' => $number,
             'amount' => $amount,
@@ -47,7 +46,7 @@ class A1TopupService
             'value1' => $value1,
             'value2' => $value2,
             'format' => 'json',
-        ], fn ($val) => $val !== null && $val !== '');
+        ]), fn ($val) => $val !== null && $val !== '');
 
         try {
             $client = $this->httpClient(30);
@@ -98,11 +97,9 @@ class A1TopupService
 
         $url = "{$this->baseUrl}/recharge/balance";
 
-        $queryParams = [
-            'username' => $this->username,
-            'pwd' => $this->password,
+        $queryParams = array_merge($this->authParams(), [
             'format' => 'json',
-        ];
+        ]);
 
         try {
             $client = $this->httpClient(15);
@@ -147,12 +144,10 @@ class A1TopupService
 
         $url = "{$this->baseUrl}/recharge/status";
 
-        $queryParams = [
-            'username' => $this->username,
-            'pwd' => $this->password,
+        $queryParams = array_merge($this->authParams(), [
             'orderid' => $orderId,
             'format' => 'json',
-        ];
+        ]);
 
         try {
             $client = $this->httpClient(20);
@@ -276,12 +271,27 @@ class A1TopupService
 
     protected function sanitizeDiagnostic(string $message): string
     {
-        return preg_replace('/(username|pwd|password)=([^&\s]+)/i', '$1=[redacted]', $message) ?? $message;
+        return preg_replace('/(username|pwd|password|token)=([^&\s]+)/i', '$1=[redacted]', $message) ?? $message;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function authParams(): array
+    {
+        if ($this->token !== '') {
+            return ['token' => $this->token];
+        }
+
+        return [
+            'username' => $this->username,
+            'pwd' => $this->password,
+        ];
     }
 
     protected function hasCredentials(): bool
     {
-        return $this->username !== '' && $this->password !== '';
+        return $this->token !== '' || ($this->username !== '' && $this->password !== '');
     }
 
     protected function safeResponseMessage(string $body, ?string $contentType = null): string

@@ -36,8 +36,14 @@ class RechargeAdminController extends Controller
             });
         }
 
-        if ($request->filled('status') && in_array($request->status, ['pending', 'success', 'failed', 'refunded'])) {
-            $query->where('status', $request->status);
+        $activeStatus = $request->has('status')
+            ? (string) $request->input('status')
+            : 'success';
+
+        if ($activeStatus !== '' && $activeStatus !== 'all' && in_array($activeStatus, ['pending', 'success', 'failed', 'refunded'], true)) {
+            $query->where('status', $activeStatus);
+        } else {
+            $activeStatus = 'all';
         }
 
         if ($request->filled('service_type')) {
@@ -59,9 +65,11 @@ class RechargeAdminController extends Controller
 
         $stats = [
             'total_volume' => (float) Recharge::where('status', 'success')->sum('amount'),
+            'total_all_count' => Recharge::count(),
             'total_success_count' => Recharge::where('status', 'success')->count(),
             'total_failed_count' => Recharge::where('status', 'failed')->count(),
             'total_pending_count' => Recharge::where('status', 'pending')->count(),
+            'total_refunded_count' => Recharge::where('status', 'refunded')->count(),
             'wallet_topup' => (float) Transaction::where('type', 'deposit')->sum('amount'),
             'opening_balance' => (float) User::sum('deposit_wallet'),
             'recharge_debit' => (float) Recharge::whereIn('status', ['success', 'pending'])->sum('amount'),
@@ -69,7 +77,7 @@ class RechargeAdminController extends Controller
             'profit' => (float) (Recharge::where('status', 'success')->sum('amount') * 0.025), // 2.5% Commission Margin
         ];
 
-        return view('admin.recharge.index', compact('recharges', 'providerBalance', 'stats'));
+        return view('admin.recharge.index', compact('recharges', 'providerBalance', 'stats', 'activeStatus'));
     }
 
     /**
@@ -79,7 +87,7 @@ class RechargeAdminController extends Controller
     {
         $updatedRecharge = $rechargeService->syncOrderStatus($recharge);
 
-        return redirect()->back()->with('success', "Order #{$updatedRecharge->order_id} status synced: " . ucfirst($updatedRecharge->status));
+        return redirect()->back()->with('success', "Order #{$updatedRecharge->order_id} status synced: ".ucfirst($updatedRecharge->status));
     }
 
     /**

@@ -53,10 +53,11 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-col gap-3 border-t border-emerald-500/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-xs text-neutral-400">Showing {{ $products->firstItem() ?? 0 }}–{{ $products->lastItem() ?? 0 }} of {{ $products->total() }} products</p>
-            {{ $products->links() }}
-        </div>
+        @if($products->hasPages())
+            <div class="border-t border-emerald-500/15 pt-4">
+                {{ $products->links() }}
+            </div>
+        @endif
     </section>
 </div>
 @include('admin.shop.partials.realtime-validation')

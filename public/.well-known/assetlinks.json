@@ -1,0 +1,17 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zivo.pay",
+      "sha256_cert_fingerprints": [
+        "21:DA:51:C8:37:AF:5E:9D:28:C7:C8:3D:D0:17:A5:1E:B6:28:A6:FF:0C:B5:B4:1D:BF:E1:B6:DC:36:8C:48:5B",
+        "0E:E7:DD:B7:BA:56:87:42:87:80:AB:30:D7:B2:63:CC:2E:B1:C3:DA:36:A6:7B:9C:A6:BC:BF:64:61:7A:52:C5",
+        "FF:FB:64:4D:BC:3D:62:A0:9D:DE:55:37:3A:60:77:2F:93:C6:6F:28:54:D2:63:E3:9A:8E:41:1F:D5:2C:63:AA"
+      ]
+    }
+  }
+]

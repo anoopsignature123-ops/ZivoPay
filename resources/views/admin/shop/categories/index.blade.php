@@ -80,10 +80,11 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-col gap-3 border-t border-emerald-500/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-xs text-neutral-400">Showing {{ $categories->firstItem() ?? 0 }}–{{ $categories->lastItem() ?? 0 }} of {{ $categories->total() }} categories</p>
-            {{ $categories->links() }}
-        </div>
+        @if($categories->hasPages())
+            <div class="border-t border-emerald-500/15 pt-4">
+                {{ $categories->links() }}
+            </div>
+        @endif
     </section>
 </div>
 @endsection

@@ -50,10 +50,11 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex flex-col gap-3 border-t border-emerald-500/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-xs text-neutral-400">Showing {{ $orders->firstItem() ?? 0 }}–{{ $orders->lastItem() ?? 0 }} of {{ $orders->total() }} orders</p>
-            {{ $orders->links() }}
-        </div>
+        @if($orders->hasPages())
+            <div class="border-t border-emerald-500/15 pt-4">
+                {{ $orders->links() }}
+            </div>
+        @endif
     </section>
 </div>
 @include('admin.shop.partials.realtime-validation')
