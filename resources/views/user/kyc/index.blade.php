@@ -438,84 +438,196 @@
 
     </div>
 
-    <!-- Client-side Real-time Validation & File Preview JavaScript -->
+    <!-- Client-side Real-time Validation, Image Compression & File Preview JavaScript -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // 1. Instant Document Image Live Preview Handlers
-            const frontInput = document.getElementById('frontImageInput');
-            const frontBox = document.getElementById('frontLivePreviewBox');
-            const frontImg = document.getElementById('frontLiveImg');
-            const frontName = document.getElementById('frontFileName');
-            const frontSize = document.getElementById('frontFileSize');
-            const frontExisting = document.getElementById('frontExistingPreview');
+            let pendingCompressions = 0;
+            const MAX_SINGLE_FILE_BYTES = 5 * 1024 * 1024;
+            const MAX_IMAGE_DIMENSION = 1600;
+            const TARGET_COMPRESS_THRESHOLD = 600 * 1024;
 
-            if (frontInput) {
-                frontInput.addEventListener('change', function(e) {
-                    const file = e.target.files[0];
-                    if (file) {
+            function formatBytes(bytes) {
+                return (bytes / 1024 > 1024)
+                    ? (bytes / (1024 * 1024)).toFixed(2) + ' MB'
+                    : (bytes / 1024).toFixed(1) + ' KB';
+            }
+
+            function compressImageFile(file) {
+                return new Promise(function(resolve) {
+                    if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
+                        resolve(file);
+                        return;
+                    }
+
+                    const objectUrl = URL.createObjectURL(file);
+                    const img = new Image();
+
+                    img.onload = function() {
+                        URL.revokeObjectURL(objectUrl);
+
+                        const needsResize = img.width > MAX_IMAGE_DIMENSION || img.height > MAX_IMAGE_DIMENSION;
+                        if (!needsResize && file.size <= TARGET_COMPRESS_THRESHOLD) {
+                            resolve(file);
+                            return;
+                        }
+
+                        const scale = needsResize
+                            ? Math.min(MAX_IMAGE_DIMENSION / img.width, MAX_IMAGE_DIMENSION / img.height)
+                            : 1;
+                        const targetWidth = Math.max(1, Math.round(img.width * scale));
+                        const targetHeight = Math.max(1, Math.round(img.height * scale));
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetWidth;
+                        canvas.height = targetHeight;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) {
+                            resolve(file);
+                            return;
+                        }
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, targetWidth, targetHeight);
+                        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+                        canvas.toBlob(function(blob) {
+                            if (!blob || blob.size >= file.size) {
+                                resolve(file);
+                                return;
+                            }
+
+                            const baseName = file.name.replace(/\.[^.]+$/, '') || 'document';
+                            const compressedFile = new File([blob], baseName + '.jpg', {
+                                type: 'image/jpeg',
+                                lastModified: Date.now()
+                            });
+                            resolve(compressedFile);
+                        }, 'image/jpeg', 0.82);
+                    };
+
+                    img.onerror = function() {
+                        URL.revokeObjectURL(objectUrl);
+                        resolve(file);
+                    };
+
+                    img.src = objectUrl;
+                });
+            }
+
+            function setupKycFileInput(config) {
+                const input = document.getElementById(config.inputId);
+                const box = document.getElementById(config.boxId);
+                const imgEl = document.getElementById(config.imgId);
+                const nameEl = document.getElementById(config.nameId);
+                const sizeEl = document.getElementById(config.sizeId);
+                const existingEl = document.getElementById(config.existingId);
+
+                if (!input) {
+                    return;
+                }
+
+                input.addEventListener('change', async function(e) {
+                    const originalFile = e.target.files[0];
+                    if (!originalFile) {
+                        return;
+                    }
+
+                    pendingCompressions++;
+                    let activeFile = originalFile;
+
+                    try {
+                        const optimized = await compressImageFile(originalFile);
+                        if (optimized !== originalFile && typeof DataTransfer !== 'undefined') {
+                            const dt = new DataTransfer();
+                            dt.items.add(optimized);
+                            input.files = dt.files;
+                            activeFile = optimized;
+                        }
+                    } finally {
+                        pendingCompressions = Math.max(0, pendingCompressions - 1);
+                    }
+
+                    if (activeFile.type && activeFile.type.startsWith('image/')) {
                         const reader = new FileReader();
                         reader.onload = function(evt) {
-                            frontImg.src = evt.target.result;
-                            frontName.textContent = file.name;
-                            frontSize.textContent = (file.size / 1024 > 1024) ?
-                                (file.size / (1024 * 1024)).toFixed(2) + ' MB' :
-                                (file.size / 1024).toFixed(1) + ' KB';
-                            frontBox.classList.remove('hidden');
-                            if (frontExisting) frontExisting.classList.add('hidden');
+                            imgEl.src = evt.target.result;
                         };
-                        reader.readAsDataURL(file);
+                        reader.readAsDataURL(activeFile);
+                    } else {
+                        imgEl.removeAttribute('src');
+                    }
+
+                    nameEl.textContent = activeFile.name;
+                    sizeEl.textContent = activeFile.size < originalFile.size
+                        ? formatBytes(activeFile.size) + ' (optimized from ' + formatBytes(originalFile.size) + ')'
+                        : formatBytes(activeFile.size);
+                    box.classList.remove('hidden');
+                    if (existingEl) {
+                        existingEl.classList.add('hidden');
                     }
                 });
             }
 
-            const backInput = document.getElementById('backImageInput');
-            const backBox = document.getElementById('backLivePreviewBox');
-            const backImg = document.getElementById('backLiveImg');
-            const backName = document.getElementById('backFileName');
-            const backSize = document.getElementById('backFileSize');
-            const backExisting = document.getElementById('backExistingPreview');
+            // 1. Instant Document Image Compression & Live Preview Handlers
+            setupKycFileInput({
+                inputId: 'frontImageInput',
+                boxId: 'frontLivePreviewBox',
+                imgId: 'frontLiveImg',
+                nameId: 'frontFileName',
+                sizeId: 'frontFileSize',
+                existingId: 'frontExistingPreview',
+            });
+            setupKycFileInput({
+                inputId: 'backImageInput',
+                boxId: 'backLivePreviewBox',
+                imgId: 'backLiveImg',
+                nameId: 'backFileName',
+                sizeId: 'backFileSize',
+                existingId: 'backExistingPreview',
+            });
+            setupKycFileInput({
+                inputId: 'panImageInput',
+                boxId: 'panLivePreviewBox',
+                imgId: 'panLiveImg',
+                nameId: 'panFileName',
+                sizeId: 'panFileSize',
+                existingId: 'panExistingPreview',
+            });
 
-            if (backInput) {
-                backInput.addEventListener('change', function(e) {
-                    const file = e.target.files[0];
-                    if (file) {
-                        const reader = new FileReader();
-                        reader.onload = function(evt) {
-                            backImg.src = evt.target.result;
-                            backName.textContent = file.name;
-                            backSize.textContent = (file.size / 1024 > 1024) ?
-                                (file.size / (1024 * 1024)).toFixed(2) + ' MB' :
-                                (file.size / 1024).toFixed(1) + ' KB';
-                            backBox.classList.remove('hidden');
-                            if (backExisting) backExisting.classList.add('hidden');
-                        };
-                        reader.readAsDataURL(file);
+            const kycForm = document.getElementById('kycForm');
+            const submitBtn = document.getElementById('submitBtn');
+            if (kycForm) {
+                kycForm.addEventListener('submit', function(e) {
+                    if (pendingCompressions > 0) {
+                        e.preventDefault();
+                        alert('Please wait a moment while your document photos are being optimized.');
+                        return;
                     }
-                });
-            }
 
-            const panInput = document.getElementById('panImageInput');
-            const panBox = document.getElementById('panLivePreviewBox');
-            const panImg = document.getElementById('panLiveImg');
-            const panName = document.getElementById('panFileName');
-            const panSize = document.getElementById('panFileSize');
-            const panExisting = document.getElementById('panExistingPreview');
+                    const fileInputs = ['frontImageInput', 'backImageInput', 'panImageInput'];
+                    let totalBytes = 0;
+                    for (const id of fileInputs) {
+                        const el = document.getElementById(id);
+                        const f = el && el.files ? el.files[0] : null;
+                        if (f) {
+                            if (f.size > MAX_SINGLE_FILE_BYTES) {
+                                e.preventDefault();
+                                alert('"' + f.name + '" is larger than 5 MB. Please select a smaller image or PDF.');
+                                return;
+                            }
+                            totalBytes += f.size;
+                        }
+                    }
 
-            if (panInput) {
-                panInput.addEventListener('change', function(e) {
-                    const file = e.target.files[0];
-                    if (file) {
-                        const reader = new FileReader();
-                        reader.onload = function(evt) {
-                            panImg.src = evt.target.result;
-                            panName.textContent = file.name;
-                            panSize.textContent = (file.size / 1024 > 1024) ?
-                                (file.size / (1024 * 1024)).toFixed(2) + ' MB' :
-                                (file.size / 1024).toFixed(1) + ' KB';
-                            panBox.classList.remove('hidden');
-                            if (panExisting) panExisting.classList.add('hidden');
-                        };
-                        reader.readAsDataURL(file);
+                    if (totalBytes > 7.5 * 1024 * 1024) {
+                        e.preventDefault();
+                        alert('Total selected file size (' + formatBytes(totalBytes) + ') is too large. Please use smaller files.');
+                        return;
+                    }
+
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.classList.add('opacity-70', 'cursor-wait');
                     }
                 });
             }

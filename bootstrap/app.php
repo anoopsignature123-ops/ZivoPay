@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Support\Facades\Log;
@@ -25,6 +26,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->render(function (PostTooLargeException $exception, Request $request) {
+            $message = 'Uploaded files are too large in total size. Please use images under 5 MB each and try again.';
+
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                    'errors' => ['file' => [$message]],
+                ], 413);
+            }
+
+            return back()->withErrors(['upload' => $message]);
+        });
         $exceptions->render(function (NotFoundHttpException $exception, Request $request) {
             if (! $request->is('api/*')) {
                 return null;

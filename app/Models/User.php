@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Shop\Rating;
+use App\Services\P2pQrService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,7 @@ class User extends Authenticatable
         'wallet_address',
         'usdt_address',
         'referral_code',
+        'qr_code_path',
         'sponsor_code',
         'position',
         'status',
@@ -71,6 +73,15 @@ class User extends Authenticatable
             'earning_wallet' => 'decimal:2',
             'shopping_wallet' => 'decimal:2',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (User $user): void {
+            if (! empty($user->referral_code)) {
+                app(P2pQrService::class)->ensureUserQr($user);
+            }
+        });
     }
 
     /**

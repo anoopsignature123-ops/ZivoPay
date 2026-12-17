@@ -26,6 +26,12 @@
                 <i data-lucide="network" class="w-4 h-4 text-teal-400"></i> VIEW TEAM TREE
             </a>
 
+            <button type="button"
+                onclick="openUserQrModal('{{ route('admin.users.qr', $user) }}')"
+                class="px-4 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 hover:bg-emerald-500/30 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="qr-code" class="w-4 h-4 text-emerald-400"></i> VIEW P2P QR
+            </button>
+
             <a href="{{ route('admin.users.edit', $user) }}" class="px-4 py-2.5 rounded-xl bg-black/80 border border-emerald-500/40 text-emerald-300 font-bold text-xs uppercase tracking-wider hover:bg-emerald-500/20 transition flex items-center gap-1.5">
                 <i data-lucide="edit-3" class="w-4 h-4 text-emerald-400"></i> EDIT PROFILE
             </a>
@@ -353,6 +359,8 @@
     </div>
 
 </div>
+
+@include('admin.users.partials.qr-modal')
 
 @push('scripts')
 <script>

@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\UserInvestment;
 use App\Models\Withdrawal;
+use App\Services\P2pQrService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -337,6 +338,23 @@ class UserController extends Controller
         $statusLabel = strtoupper($newStatus);
 
         return redirect()->back()->with('success', "Member {$user->name} ({$user->referral_code}) status changed to {$statusLabel}.");
+    }
+
+    /**
+     * Return the user's P2P QR image URL and signed QR payload for Admin inspection.
+     */
+    public function qr(User $user, P2pQrService $qrService): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'referral_code' => $user->referral_code,
+            ],
+            'qr_url' => $qrService->qrUrlForUser($user),
+            'qr_payload' => $qrService->payloadForUser($user),
+        ]);
     }
 
     /**

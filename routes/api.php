@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DepositController;
 use App\Http\Controllers\Api\ForgotPasswordController;
 use App\Http\Controllers\Api\IpaymentWalletWebhookController;
 use App\Http\Controllers\Api\LoanController;
+use App\Http\Controllers\Api\P2pController;
 use App\Http\Controllers\Api\PageApiController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RechargeController;
@@ -76,6 +77,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Add Fund / Deposit Endpoints
     Route::get('fund-history', [DepositController::class, 'index']);
+
+    // P2P QR Transfer Endpoints (Fund Wallet, QR-only)
+    Route::prefix('p2p')->group(function (): void {
+        Route::post('verify-qr', [P2pController::class, 'verifyQr'])->middleware('throttle:30,1');
+        Route::post('transfer', [P2pController::class, 'transfer'])->middleware('throttle:10,1');
+        Route::match(['get', 'post'], 'history', [P2pController::class, 'history']);
+    });
 
     Route::get('add-fund-config', [UpigatewayPaymentController::class, 'configuration'])
         ->name('api.add-fund.config');

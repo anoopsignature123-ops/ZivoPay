@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api;
 
+use App\Services\P2pQrService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +21,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'mobile' => $this->mobile,
             'referral_code' => $this->referral_code,
+            'qr_url' => app(P2pQrService::class)->qrUrlForUser($this->resource),
             'sponsor_code' => $this->sponsor_code,
             'sponsor_id' => $this->sponsor_code,
             'wallet_address' => $this->wallet_address,

@@ -23,7 +23,7 @@ class ShopOrderService
             $customer = User::query()->lockForUpdate()->findOrFail($customer->id);
             $cart = null;
             $lineItems = [];
-            if (! empty($data['items'])) {
+            if (array_key_exists('items', $data) && is_array($data['items']) && $data['items'] !== []) {
                 $requestedItems = collect($data['items'])->keyBy(fn (array $item): int => (int) $item['product_id']);
                 $products = Product::query()->whereIn('id', $requestedItems->keys())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 if ($products->count() !== $requestedItems->count()) {
@@ -89,7 +89,7 @@ class ShopOrderService
             }
             if ((float) $customer->shopping_wallet < $total) {
                 throw ValidationException::withMessages([
-                    'payment_method' => 'Insufficient Shopping Wallet balance. Available ₹'.number_format((float) $customer->shopping_wallet, 2).'; required ₹'.number_format($total, 2).'.',
+                    'payment_method' => 'Insufficient Shopping Wallet balance. Available INR '.number_format((float) $customer->shopping_wallet, 2).'; required INR '.number_format($total, 2).'.',
                 ]);
             }
 

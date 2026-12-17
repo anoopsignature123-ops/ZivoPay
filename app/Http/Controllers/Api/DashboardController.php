@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AppService;
 use App\Models\Recharge;
 use App\Models\Transaction;
+use App\Services\P2pQrService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -160,6 +161,7 @@ class DashboardController extends Controller
                     'email' => $user->email,
                     'mobile' => $user->mobile,
                     'referral_code' => $user->referral_code,
+                    'qr_url' => app(P2pQrService::class)->qrUrlForUser($user),
                     'image' => $user->image,
                     'image_url' => $imageUrl,
                     'deposit_wallet' => (float) $user->deposit_wallet,

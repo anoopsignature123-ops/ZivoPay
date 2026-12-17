@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use App\Models\Kyc;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Exceptions\PostTooLargeException;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -196,5 +199,37 @@ class KycVerificationTest extends TestCase
         $this->assertEquals('rejected', $user->fresh()->kyc_status);
         $this->assertEquals('rejected', $kyc->fresh()->status);
         $this->assertEquals('Document image is too blurry. Please upload a clear photo.', $kyc->fresh()->rejection_reason);
+    }
+
+    public function test_kyc_page_includes_client_image_compression_and_post_too_large_is_handled_gracefully(): void
+    {
+        $user = User::create([
+            'role_id' => $this->userRoleId,
+            'name' => 'Large Upload User',
+            'email' => 'largeupload_'.uniqid().'@zivopay.com',
+            'referral_code' => User::generateReferralCode(),
+            'kyc_status' => 'unverified',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('user.kyc.index'))
+            ->assertOk()
+            ->assertSee('compressImageFile', false)
+            ->assertSee('setupKycFileInput', false);
+
+        /** @var ExceptionHandler $handler */
+        $handler = app(ExceptionHandler::class);
+
+        $webRequest = Request::create('/user/kyc', 'POST', [], [], [], [
+            'HTTP_REFERER' => route('user.kyc.index'),
+        ]);
+        $webResponse = $handler->render($webRequest, new PostTooLargeException('The POST data is too large.'));
+        $this->assertSame(302, $webResponse->getStatusCode());
+        $this->assertSame(route('user.kyc.index'), $webResponse->headers->get('Location'));
+
+        $apiRequest = Request::create('/api/profile', 'POST');
+        $apiResponse = $handler->render($apiRequest, new PostTooLargeException('The POST data is too large.'));
+        $this->assertSame(413, $apiResponse->getStatusCode());
+        $this->assertStringContainsString('"success":false', (string) $apiResponse->getContent());
     }
 }

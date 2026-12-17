@@ -219,6 +219,15 @@
                                         <i data-lucide="eye" class="w-4 h-4"></i>
                                     </a>
 
+                                    <!-- View P2P QR Code (1-Click Modal) -->
+                                    <button type="button"
+                                        onclick="openUserQrModal('{{ route('admin.users.qr', $user) }}')"
+                                        title="View P2P QR Code ({{ $user->referral_code }})"
+                                        aria-label="View P2P QR Code"
+                                        class="w-9 h-8 rounded-2xl bg-[#02180f] border border-emerald-500/60 text-emerald-300 hover:bg-emerald-400 hover:text-black hover:border-emerald-400 font-bold transition-all duration-200 flex items-center justify-center shadow-[0_0_10px_rgba(16,185,129,0.15)] hover:scale-105 shrink-0 cursor-pointer">
+                                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                                    </button>
+
                                     <!-- Edit Member Profile (Pencil Icon) -->
                                     <a href="{{ route('admin.users.edit', $user) }}" 
                                         title="Edit Member Profile ({{ $user->name }})"
@@ -316,4 +325,5 @@ function closeAddFundModal() {
     document.getElementById('addFundModal').classList.add('hidden');
 }
 </script>
+@include('admin.users.partials.qr-modal')
 @endsection
